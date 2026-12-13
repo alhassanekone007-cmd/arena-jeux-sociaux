@@ -55,6 +55,8 @@ nav button.on{color:var(--or)}nav svg{width:24px;height:24px}
 nav button.on svg{box-sizing:content-box;padding:5px 16px;border-radius:99px;background:color-mix(in srgb,var(--or) 16%,transparent)}
 .c{box-shadow:0 1px 2px rgba(20,33,61,.05)}
 #app.chat #top{display:none}
+span>svg:only-child{width:100%;height:100%}
+nav svg{width:24px!important;height:24px!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
@@ -76,6 +78,7 @@ nav button.on svg{box-sizing:content-box;padding:5px 16px;border-radius:99px;bac
 <symbol id="act" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9" stroke-dasharray="3.5 3"/><circle cx="12" cy="12" r="3.5"/></g></symbol>
 <symbol id="com" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><circle cx="17.5" cy="9.5" r="2.5"/><path d="M3 19a6 6 0 0112 0M15.5 15.2A5 5 0 0121 19"/></g></symbol>
 <symbol id="star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="ua" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M2 21a8 8 0 0114-4M19 8v6M16 11h6"/></g></symbol>
 </defs></svg>
 
 <section id="auth">
@@ -155,7 +158,7 @@ var b=gs.b||[0,0,0,0,0,0,0,0,0],t=sc.ttt;
 return h+'<div class="c" style="text-align:center"><span>Toi (X) '+t[0]+' — '+t[1]+' Ordinateur (O)</span><div style="margin:10px 0;min-height:24px">'+(gs.msg||'À toi de jouer')+'</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:260px;margin:0 auto">'+b.map(function(v,i){return '<button class="ib" data-a="tt" data-i="'+i+'" style="width:100%;height:80px;font-size:34px;font-weight:700;color:'+(v==1?'var(--bl)':'var(--or)')+'">'+(v==1?'X':v==2?'O':'')+'</button>'}).join('')+'</div>'+(gs.over?'<button class="btn" data-a="again" style="margin-top:14px">Rejouer</button>':'')+'</div>'}
 var SBU='https://niesjpdotytnhucwctxn.supabase.co',SBK='sb_publishable_zNULBINGtCNawFmZaePOzg_6b1ZbIww';
 var sb=supabase.createClient(SBU,SBK);
-var S={pm:{},filt:'all',menu:false,newg:null,newc:null,comm:null,comms:[],cq:'',sts:[],stf:false,stv:null,ginfo:false,gm:[],ares:[],last:{},unread:{},tabc:'all',callsL:null,names:{},convs:[],cur:null,msgs:[],urls:{},q:'',res:[],tray:false,note:'',draft:'',rec:null,ch:null};
+var S={pk:null,pm:{},filt:'all',menu:false,newg:null,newc:null,comm:null,comms:[],cq:'',sts:[],stf:false,stv:null,ginfo:false,gm:[],ares:[],last:{},unread:{},tabc:'all',callsL:null,names:{},convs:[],cur:null,msgs:[],urls:{},q:'',res:[],tray:false,note:'',draft:'',rec:null,ch:null};
 var stk=['😂','😍','👍','🔥','🎉','😎','🙏','⚽'];
 var IMIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>';
 var ICLP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11l-8 8a5 5 0 01-7-7l8-8a3.5 3.5 0 015 5l-8 8a2 2 0 01-3-3l7-7"/></svg>';
@@ -221,7 +224,7 @@ return S.callsL.map(function(c){var out=c.caller_id===user.id,o=S.names[out?c.ca
 return '<div style="display:flex;gap:14px;align-items:center;padding:10px 2px"><div class="av" style="width:54px;height:54px;font-size:20px;overflow:hidden">'+avh(o)+'</div><div style="flex:1;min-width:0"><b style="font-size:16px;color:'+(miss?'#D64545':'inherit')+'">'+esc(o.pseudo)+'</b><div style="font-size:13px;color:var(--mut);margin-top:2px">'+(out?'Sortant':miss?'Manqué':'Entrant')+' · '+(c.kind==='video'?'Vidéo':'Vocal')+' · '+tfmt(c.created_at)+'</div></div></div>'}).join('')}
 function chip(t,l){var on=S.tabc===t;return '<button data-a="s_chip" data-t="'+t+'" style="border-radius:99px;padding:9px 16px;font:600 14px inherit;'+(on?'background:var(--or);color:#fff;border:1px solid var(--or)':'background:var(--card);color:var(--mut);border:1px solid var(--line)')+'">'+l+'</button>'}
 var SRCH='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
-function socView2(){if(S.cur)return chatView();if(S.newg)return newGView();
+function socView2(){if(S.cur)return chatView();if(S.newg)return newGView();if(S.pk)return pickView();
 var n=S.note?'<div class="c" style="margin:6px 0;font-size:13px">'+esc(S.note)+'</div>':'';
 var uc=ucount(),gc=S.convs.filter(function(c){return c.kind==='group'}).length;
 var rs=S.res.length?'<div style="font-size:12px;color:var(--mut);margin:6px 2px">Joueurs trouvés</div>'+S.res.map(function(p){return '<div style="display:flex;gap:14px;align-items:center;padding:8px 2px"><div class="av" style="width:46px;height:46px;overflow:hidden">'+avh(p)+'</div><b style="flex:1">'+esc(p.pseudo)+'</b><button class="ib or" data-a="s_chat" data-id="'+p.id+'">'+bi('soc')+'</button></div>'}).join(''):'';
@@ -294,11 +297,32 @@ e.innerHTML='<div style="position:absolute;top:calc(env(safe-area-inset-top,0px)
 clearTimeout(v.t);v.t=setTimeout(function(){stGo(1)},5000)}
 function stGo(d){var v=S.stv;if(!v)return;v.i+=d;if(v.i<0)v.i=0;if(v.i>=v.l.length){closeStv();return}renderStv()}
 function closeStv(){if(S.stv)clearTimeout(S.stv.t);S.stv=null;renderStv()}
+function circ(ic){return '<div style="width:50px;height:50px;border-radius:50%;background:var(--or);color:#fff;display:flex;align-items:center;justify-content:center;flex:none"><span style="width:24px;height:24px;display:block">'+bi(ic)+'</span></div>'}
+function prow2(ic,t,a){return '<div data-a="'+a+'" style="display:flex;gap:16px;align-items:center;padding:10px 2px;cursor:pointer">'+circ(ic)+'<b style="font-size:17px;font-weight:600">'+t+'</b></div>'}
+function pickPeople(){var seen={},ps=[];S.convs.filter(function(c){return c.kind==='direct'}).map(function(c){return c.p}).concat(S.pk.found||[]).forEach(function(p){if(p.id&&!seen[p.id]){seen[p.id]=1;ps.push(p)}});return ps}
+function pickList(){var q=(S.pk.q||'').toLowerCase(),ps=pickPeople().filter(function(p){return !q||(p.pseudo||'').toLowerCase().indexOf(q)>=0});
+if(!ps.length)return '<div style="padding:18px 4px;color:var(--mut);font-size:14px">Aucun contact. Utilise « Nouveau contact » pour trouver un joueur.</div>';
+return ps.map(function(p){return '<div data-a="s_pk" data-id="'+p.id+'" style="display:flex;gap:16px;align-items:center;padding:10px 2px;cursor:pointer"><div class="av" style="width:50px;height:50px;font-size:19px;overflow:hidden">'+avh(p)+'</div><div><b style="font-size:17px;font-weight:600">'+esc(p.pseudo)+'</b><div style="font-size:13px;color:var(--mut)">Sur Arena</div></div></div>'}).join('')}
+function phv(a){var o={};a.forEach(function(n){var d=String(n).replace(/\D/g,'');if(d.length<8)return;var b=d.replace(/^225/,'');[d,'+'+d,b,'225'+b,'+225'+b,b.replace(/^0+/,'')].forEach(function(x){if(x.length>=8)o[x]=1})});return Object.keys(o).slice(0,500)}
+function pickView(){var n=S.convs.filter(function(c){return c.kind==='direct'}).length,cap=('contacts' in navigator)&&('ContactsManager' in window);
+return '<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><button class="ib" data-a="s_pkback" style="border:0;background:none;width:34px;font-size:26px">‹</button><div><b style="font-size:20px;display:block">Sélectionner un contact</b><span style="font-size:13px;color:var(--mut)">'+n+' contact'+(n>1?'s':'')+'</span></div></div>'+nt()+pill('Rechercher un contact (pseudo ou numéro, puis Entrée)','pq',S.pk.q)
++prow2('com','Nouveau groupe','s_newg')+prow2('ua','Nouveau contact','s_pnew')+(cap?prow2('usr','Contacts du téléphone','s_pcontacts'):'')+prow2('com','Nouvelle communauté','s_newc')
++'<div style="font-size:13px;color:var(--mut);margin:14px 2px 2px">Contacts sur Arena</div><div id="pl">'+pickList()+'</div>'}
 async function sAct2(a,d){var r;
+if(a==='s_new'){S.pk={q:'',found:[]};S.note='';render();return 1}
+if(a==='s_pkback'){S.pk=null;S.note='';render();return 1}
+if(a==='s_pnew'){S.note='Tape un pseudo ou un numéro de téléphone, puis appuie sur Entrée.';render();var pe=$('pq');if(pe)pe.focus();return 1}
+if(a==='s_pfind'){var pq=($('pq').value||'').trim();if(pq.length<2)return 1;var pout=[];
+if(/^[\d\s+.-]{8,}$/.test(pq)){var p0=await sb.rpc('find_by_phones',{phones:phv([pq])});pout=p0.data||[]}else pout=await findP(pq);
+pout.forEach(function(p){S.pm[p.id]=S.pm[p.id]||p});S.pk.found=(S.pk.found||[]).concat(pout);S.pk.q='';S.note=pout.length?'':'Aucun joueur trouvé.';render();return 1}
+if(a==='s_pcontacts'){try{var cs=await navigator.contacts.select(['tel'],{multiple:true}),ph=[];cs.forEach(function(x){(x.tel||[]).forEach(function(t){ph.push(t)})});
+if(!ph.length)return 1;var p1=await sb.rpc('find_by_phones',{phones:phv(ph)}),pf=p1.data||[];pf.forEach(function(p){S.pm[p.id]=S.pm[p.id]||p});S.pk.found=(S.pk.found||[]).concat(pf);
+S.note=pf.length?pf.length+' contact'+(pf.length>1?'s':'')+' trouvé'+(pf.length>1?'s':'')+' sur Arena.':'Aucun de ces contacts n’est encore sur Arena.'}catch(e){S.note='Sélection impossible.'}render();return 1}
+if(a==='s_pk'){var p2=await sb.rpc('start_direct_chat',{other:d.id});if(p2.error){S.note=p2.error.message;render();return 1}S.pk=null;S.note='';await loadConvs();var pc=S.convs.filter(function(x){return x.id===p2.data})[0];if(pc)openConv(pc);return 1}
 if(a==='s_menu'){S.menu=!S.menu;render();return 1}
 if(a==='s_mc'){S.menu=false;render();return 1}
-if(a==='s_newg'){S.menu=false;tab='soc';S.cur=null;S.note='';S.newg={sel:{},name:'',extra:[]};render();return 1}
-if(a==='s_newc'){S.menu=false;tab='com';S.comm=null;S.note='';S.newc={name:'',desc:''};render();return 1}
+if(a==='s_newg'){S.pk=null;S.menu=false;tab='soc';S.cur=null;S.note='';S.newg={sel:{},name:'',extra:[]};render();return 1}
+if(a==='s_newc'){S.pk=null;S.menu=false;tab='com';S.comm=null;S.note='';S.newc={name:'',desc:''};render();return 1}
 if(a==='s_prof'){S.menu=false;tab='usr';render();return 1}
 if(a==='s_out'){S.menu=false;logout();return 1}
 if(a==='s_f'){S.filt=d.t;render();return 1}
@@ -349,8 +373,8 @@ if(a==='s_rec'){toggleRec();return}
 if(a==='s_tray')S.tray=!S.tray;
 if(a==='s_call'){startCall(d.k);return}
 render()}
-$('main').oninput=function(e){if(e.target.id==='msg'){S.draft=e.target.value;var mb=$('mb');if(mb){var h=!!S.draft.trim();mb.dataset.a=h?'s_send':'s_rec';mb.innerHTML=h?bi('sd'):IMIC}}if(e.target.id==='gname'&&S.newg)S.newg.name=e.target.value;if(e.target.id==='cname'&&S.newc)S.newc.name=e.target.value;if(e.target.id==='cdesc'&&S.newc)S.newc.desc=e.target.value;if(e.target.id==='sq'){S.q=e.target.value;var l=$('cl');if(l)l.innerHTML=listHtml2()}};
-$('main').onkeydown=function(e){if(e.key!=='Enter')return;if(e.target.id==='sq'){e.preventDefault();sAct('s_find',{})}else if(e.target.id==='msg'){e.preventDefault();sAct('s_send',{})}else if(e.target.id==='gq'){e.preventDefault();sAct('s_gfind',{})}else if(e.target.id==='aq'){e.preventDefault();sAct('s_afind',{})}else if(e.target.id==='cq'){e.preventDefault();sAct('s_cfind',{})}};
+$('main').oninput=function(e){if(e.target.id==='msg'){S.draft=e.target.value;var mb=$('mb');if(mb){var h=!!S.draft.trim();mb.dataset.a=h?'s_send':'s_rec';mb.innerHTML=h?bi('sd'):IMIC}}if(e.target.id==='pq'&&S.pk){S.pk.q=e.target.value;var pl=$('pl');if(pl)pl.innerHTML=pickList()}if(e.target.id==='gname'&&S.newg)S.newg.name=e.target.value;if(e.target.id==='cname'&&S.newc)S.newc.name=e.target.value;if(e.target.id==='cdesc'&&S.newc)S.newc.desc=e.target.value;if(e.target.id==='sq'){S.q=e.target.value;var l=$('cl');if(l)l.innerHTML=listHtml2()}};
+$('main').onkeydown=function(e){if(e.key!=='Enter')return;if(e.target.id==='sq'){e.preventDefault();sAct('s_find',{})}else if(e.target.id==='msg'){e.preventDefault();sAct('s_send',{})}else if(e.target.id==='pq'){e.preventDefault();sAct('s_pfind',{})}else if(e.target.id==='gq'){e.preventDefault();sAct('s_gfind',{})}else if(e.target.id==='aq'){e.preventDefault();sAct('s_afind',{})}else if(e.target.id==='cq'){e.preventDefault();sAct('s_cfind',{})}};
 var CALL=null,INC=null,ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
 var HB='<button class="ib" data-c="end" style="width:64px;height:64px;border-radius:50%;background:#D64545;border:0;color:#fff"><span style="display:block;transform:rotate(135deg)">'+bi('ph')+'</span></button>';
 var DEC=HB.replace('data-c="end"','data-c="dec"');
@@ -428,7 +452,7 @@ $('app').classList.toggle('chat',!!(tab==='soc'&&S.cur&&!gm));
 if(tab==='soc'&&S.cur&&!gm){var mm=$('msgs');if(mm)mm.scrollTop=mm.scrollHeight}
 }
 $('top').onclick=function(e){var b=e.target.closest('[data-ap]');if(b)setApp(b.dataset.ap)};
-$('nav').onclick=function(e){var b=e.target.closest('button');if(b){tab=b.dataset.t;gm=null;gs={};S.note='';S.menu=false;if(tab==='calls')loadCalls();if(tab==='act')loadSts();if(tab==='com')loadComms();render()}};
+$('nav').onclick=function(e){var b=e.target.closest('button');if(b){tab=b.dataset.t;gm=null;gs={};S.note='';S.menu=false;S.pk=null;if(tab==='calls')loadCalls();if(tab==='act')loadSts();if(tab==='com')loadComms();render()}};
 function setMode(m){mode=m;$('t1').className=m==='in'?'on':'';$('t2').className=m==='up'?'on':'';$('sg').style.display=m==='up'?'block':'none';$('go').textContent=m==='in'?'Se connecter':'Créer mon compte';$('err').textContent=''}
 $('t1').onclick=function(){setMode('in')};$('t2').onclick=function(){setMode('up')};
 function save(u){try{localStorage.setItem('arena_w',u.w||0)}catch(e){}if(u.id)sb.from('profiles').update({status_text:u.st||''}).eq('id',u.id).then(function(){})}
