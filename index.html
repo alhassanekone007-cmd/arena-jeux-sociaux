@@ -653,18 +653,28 @@ INIT.ludo=function(){gs.t={p:[-1,-1,-1,-1],c:[-1,-1,-1,-1]};gs.turn='p';gs.d=nul
 function ldSafe(a){var m=a%13;return m===0||m===8}
 function ldAbs(s,rel){return (LS[s]+rel)%52}
 function ldMoves(s,r){var o=[];gs.t[s].forEach(function(p,i){if(p===-1){if(r===6)o.push(i)}else if(p+r<=56)o.push(i)});return o}
-function ldMove(s,i,r){var p=gs.t[s][i],np=p===-1?0:p+r,cap=0;gs.t[s][i]=np;if(np<=50){var a=ldAbs(s,np);if(!ldSafe(a)){var os=s==='p'?'c':'p';gs.t[os].forEach(function(q,k){if(q>=0&&q<=50&&ldAbs(os,q)===a){gs.t[os][k]=-1;cap++}})}}return cap}
 function ldWon(s){return gs.t[s].every(function(p){return p===56})}
 G.g_ldr=function(){if(gs.turn!=='p'||gs.d||gs.over||gs.busy)return;var st=gs;ldRoll(function(r){if(gs!==st)return;var mv=ldMoves('p',r);
 if(!mv.length){gs.msg='Tu fais '+r+' : aucun coup possible.';gs.turn='c';render();setTimeout(function(){if(gs===st)ldCpu()},700);return}
 gs.d=r;gs.msg='Tu fais '+r+(mv.length>1?' : touche le pion à avancer.':'.');render();if(mv.length===1)setTimeout(function(){if(gs===st&&gs.d===r&&!gs.over){ldPlay(mv[0]);render()}},650)})};
 G.g_ldm=function(d){ldPlay(+d.i)};
 function ldRoll(cb){var st=gs,r=R(6)+1,n=0;gs.busy=1;var iv=setInterval(function(){if(gs!==st||gm!=='ludo'){clearInterval(iv);return}n++;if(n<6){gs.dv=R(6)+1;render();return}clearInterval(iv);gs.dv=r;gs.busy=0;cb(r)},90)}
-function ldPlay(i){if(!gs.d||gs.turn!=='p'||gs.over||ldMoves('p',gs.d).indexOf(i)<0)return;var r=gs.d;gs.d=null;var cap=ldMove('p',i,r);if(ldWon('p')){gs.msg='Tous tes pions sont arrivés !';fin('win',50);return}
-if(r===6){gs.msg='6'+(cap?', pion capturé' :'')+' : tu rejoues !';return}gs.msg=cap?'Pion capturé !':'Bien joué.';gs.turn='c';ldCpu()}
+function ldCapture(s,i){var np=gs.t[s][i],cap=0;if(np>=0&&np<=50){var a=ldAbs(s,np);if(!ldSafe(a)){var os=s==='p'?'c':'p';gs.t[os].forEach(function(q,k){if(q>=0&&q<=50&&ldAbs(os,q)===a){gs.t[os][k]=-1;cap++}})}}return cap}
+function ldMove(s,i,r){var p=gs.t[s][i];gs.t[s][i]=p===-1?0:p+r;return ldCapture(s,i)}
+function ldTick(n,last){if(!pf('sound'))return;beep(last?760:470+n*24,last?.14:.05)}
+function ldCapSnd(){if(!pf('sound'))return;beep(420,.12);setTimeout(function(){beep(300,.22)},140)}
+function ldWalk(s,i,r,cb){var st=gs,p=gs.t[s][i],steps=[],n=0,k;if(p===-1)steps=[0];else for(k=1;k<=r;k++)steps.push(p+k);gs.busy=1;gs.mv={s:s,i:i};
+(function step(){if(gs!==st||gm!=='ludo')return;gs.t[s][i]=steps[n];ldTick(n,n===steps.length-1);render();n++;
+if(n<steps.length){setTimeout(step,220);return}
+setTimeout(function(){if(gs!==st||gm!=='ludo')return;var cap=ldCapture(s,i);gs.mv=null;gs.busy=0;if(cap)ldCapSnd();render();cb(cap)},cap0(s,i)?380:200)})()}
+function cap0(s,i){var np=gs.t[s][i];if(np<0||np>50)return false;var a=ldAbs(s,np);if(ldSafe(a))return false;var os=s==='p'?'c':'p';return gs.t[os].some(function(q){return q>=0&&q<=50&&ldAbs(os,q)===a})}
+function ldPlay(i){if(!gs.d||gs.turn!=='p'||gs.over||gs.busy||ldMoves('p',gs.d).indexOf(i)<0)return;var r=gs.d;gs.d=null;
+ldWalk('p',i,r,function(cap){if(ldWon('p')){gs.msg='Tous tes pions sont arrivés !';fin('win',50);render();return}
+if(r===6){gs.msg='6'+(cap?', pion capturé':'')+' : tu rejoues !';render();return}gs.msg=cap?'Pion capturé !':'Bien joué.';gs.turn='c';render();ldCpu()})}
 function ldCpu(){var st=gs;setTimeout(function(){if(gs!==st||gm!=='ludo'||gs.over)return;ldRoll(function(r){if(gs!==st||gs.over)return;var mv=ldMoves('c',r);if(!mv.length){gs.msg='L’ordinateur fait '+r+' : aucun coup. À toi.';gs.turn='p';render();return}
 var best=mv[0],bs=-1;mv.forEach(function(i){var p=gs.t.c[i],np=p===-1?0:p+r,s=np===56?100:0;if(np<=50){var a=ldAbs('c',np);if(!ldSafe(a)&&gs.t.p.some(function(q){return q>=0&&q<=50&&ldAbs('p',q)===a}))s+=60}if(p===-1)s+=40;s+=np;if(s>bs){bs=s;best=i}});
-ldMove('c',best,r);gs.msg='L’ordinateur fait '+r+'. À toi.';if(ldWon('c')){gs.msg='L’ordinateur a fait arriver tous ses pions.';fin('loss',0);render();return}if(r===6){gs.msg='L’ordinateur fait 6 et rejoue…';render();ldCpu();return}gs.turn='p';render()})},700)}
+gs.msg='L’ordinateur fait '+r+'…';render();
+ldWalk('c',best,r,function(cap){gs.msg='L’ordinateur fait '+r+(cap?' et capture un pion':'')+'. À toi.';if(ldWon('c')){gs.msg='L’ordinateur a fait arriver tous ses pions.';fin('loss',0);render();return}if(r===6){gs.msg='L’ordinateur fait 6'+(cap?' et capture un pion':'')+' : il rejoue…';render();ldCpu();return}gs.turn='p';render()})})},700)}
 var LOOP=(function(){var o=[],i;for(i=0;i<6;i++)o.push([i,6]);for(i=5;i>=0;i--)o.push([6,i]);o.push([7,0]);for(i=0;i<6;i++)o.push([8,i]);for(i=9;i<=14;i++)o.push([i,6]);o.push([14,7]);for(i=14;i>=9;i--)o.push([i,8]);for(i=9;i<=14;i++)o.push([8,i]);o.push([7,14]);for(i=14;i>=9;i--)o.push([6,i]);for(i=5;i>=0;i--)o.push([i,8]);o.push([0,7]);return o})();
 function ldXY(s,i,p){if(p===-1){var b=s==='p'?[0,9]:[9,0];return [b[0]+2+(i%2)*2,b[1]+2+(i>>1)*2]}
 if(p===56)return [7.5+(i-1.5)*.3,s==='p'?8.25:6.75];if(p<=50){var c=LOOP[(LS[s]+p+40)%52];return [c[0]+.5,c[1]+.5]}var k=p-50;return s==='p'?[7.5,14.5-k]:[7.5,k+.5]}
@@ -676,8 +686,8 @@ LOOP.forEach(function(c,i){sv+='<rect x="'+c[0]+'" y="'+c[1]+'" width="1" height
 for(var k=1;k<=5;k++)[[k,7,'r'],[7,k,'g'],[14-k,7,'y'],[7,14-k,'b']].forEach(function(h){sv+='<rect x="'+h[0]+'" y="'+h[1]+'" width="1" height="1" fill="'+C[h[2]]+'" stroke="#fff" stroke-width=".05"/>'});
 sv+='<polygon points="6,6 6,9 7.5,7.5" fill="'+C.r+'"/><polygon points="6,6 9,6 7.5,7.5" fill="'+C.g+'"/><polygon points="9,6 9,9 7.5,7.5" fill="'+C.y+'"/><polygon points="6,9 9,9 7.5,7.5" fill="'+C.b+'"/>';
 var mv=gs.d?ldMoves('p',gs.d):[],seen={};
-['c','p'].forEach(function(s){gs.t[s].forEach(function(p,i){var xy=ldXY(s,i,p),key=xy[0].toFixed(2)+','+xy[1].toFixed(2),n=seen[key]=(seen[key]||0)+1,x=xy[0]+(n>1?(n-1)*.2:0),y=xy[1]-(n>1?(n-1)*.2:0),mvb=s==='p'&&mv.indexOf(i)>=0,col=s==='p'?C.b:C.g;
-sv+='<g'+(mvb?' data-a="g_ldm" data-i="'+i+'" style="cursor:pointer"':'')+'>'+(mvb?'<circle cx="'+x+'" cy="'+y+'" r=".8" fill="#F2B91A" opacity=".6"><animate attributeName="r" values=".65;.95;.65" dur="1s" repeatCount="indefinite"/></circle>':'')+'<circle cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r=".5" fill="'+col+'" stroke="#fff" stroke-width=".12"/><circle cx="'+(x-.15).toFixed(2)+'" cy="'+(y-.17).toFixed(2)+'" r=".14" fill="#fff" opacity=".5"/>'+(s==='p'?'<text x="'+x.toFixed(2)+'" y="'+(y+.2).toFixed(2)+'" font-size=".55" text-anchor="middle" fill="#fff" font-weight="700">'+(i+1)+'</text>':'')+(mvb?'<circle cx="'+x+'" cy="'+y+'" r=".9" fill="#000" fill-opacity="0"/>':'')+'</g>'})});
+['c','p'].forEach(function(s){gs.t[s].forEach(function(p,i){var xy=ldXY(s,i,p),key=xy[0].toFixed(2)+','+xy[1].toFixed(2),n=seen[key]=(seen[key]||0)+1,x=xy[0]+(n>1?(n-1)*.2:0),y=xy[1]-(n>1?(n-1)*.2:0),mvb=s==='p'&&mv.indexOf(i)>=0,mvg=gs.mv&&gs.mv.s===s&&gs.mv.i===i,col=s==='p'?C.b:C.g;
+sv+='<g'+(mvb?' data-a="g_ldm" data-i="'+i+'" style="cursor:pointer"':'')+'>'+(mvg?'<circle cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r=".8" fill="none" stroke="#F2B91A" stroke-width=".14"/>':'')+(mvb?'<circle cx="'+x+'" cy="'+y+'" r=".8" fill="#F2B91A" opacity=".6"><animate attributeName="r" values=".65;.95;.65" dur="1s" repeatCount="indefinite"/></circle>':'')+'<circle cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r=".5" fill="'+col+'" stroke="#fff" stroke-width=".12"/><circle cx="'+(x-.15).toFixed(2)+'" cy="'+(y-.17).toFixed(2)+'" r=".14" fill="#fff" opacity=".5"/>'+(s==='p'?'<text x="'+x.toFixed(2)+'" y="'+(y+.2).toFixed(2)+'" font-size=".55" text-anchor="middle" fill="#fff" font-weight="700">'+(i+1)+'</text>':'')+(mvb?'<circle cx="'+x+'" cy="'+y+'" r=".9" fill="#000" fill-opacity="0"/>':'')+'</g>'})});
 sv+='</svg>';
 var me=gs.turn==='p'&&!gs.over,can=me&&!gs.d&&!gs.busy,pn=function(c,l,on){return '<div style="flex:1;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;'+(on?'background:#ffffff1f;box-shadow:inset 0 0 0 2px #F2B91A':'')+'"><span style="width:22px;height:22px;border-radius:50%;background:'+c+';border:2px solid #fff;flex:none"></span><b style="color:#fff;font-size:16px">'+l+'</b></div>'};
 var panel='<div style="display:flex;align-items:center;gap:8px;margin-top:12px;background:#14213D;border-radius:16px;padding:8px">'+pn(C.b,'Toi',me)+'<div '+(can?'data-a="g_ldr" ':'')+'style="'+(can?'cursor:pointer;':'')+'flex:none;padding:2px">'+ldDie(gs.dv||0,1)+'</div>'+pn(C.g,'Ordi',gs.turn==='c'&&!gs.over)+'</div>';
