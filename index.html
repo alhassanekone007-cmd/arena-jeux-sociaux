@@ -449,7 +449,9 @@ if(a==='s_call'){startCall(d.k);return}
 render()}
 $('main').oninput=function(e){if(e.target.id==='msg'){S.draft=e.target.value;var mb=$('mb');if(mb){var h=!!S.draft.trim();mb.dataset.a=h?'s_send':'s_rec';mb.innerHTML=h?bi('sd'):IMIC}}if(e.target.id==='anm')S.af.name=e.target.value;if(e.target.id==='ads')S.af.desc=e.target.value;if(S.ed){var ei={edn:'dn',epu:'pseudo',eab:'about',eph:'phone'}[e.target.id];if(ei)S.ed[ei]=e.target.value}if(e.target.id==='ncf'&&S.nc)S.nc.fn=e.target.value;if(e.target.id==='ncl'&&S.nc)S.nc.ln=e.target.value;if(e.target.id==='ncp'&&S.nc)S.nc.ph=e.target.value;if(e.target.id==='gq'&&S.newg){S.newg.q=e.target.value;var gl=$('gl');if(gl)gl.innerHTML=gRows()}if(e.target.id==='pq'&&S.pk){S.pk.q=e.target.value;var pl=$('pl');if(pl)pl.innerHTML=pickList()}if(e.target.id==='gname'&&S.newg)S.newg.name=e.target.value;if(e.target.id==='cname'&&S.newc)S.newc.name=e.target.value;if(e.target.id==='cdesc'&&S.newc)S.newc.desc=e.target.value;if(e.target.id==='sq'){S.q=e.target.value;var l=$('cl');if(l)l.innerHTML=listHtml2()}};
 $('main').onkeydown=function(e){if(e.key!=='Enter')return;if(e.target.id==='sq'){e.preventDefault();sAct('s_find',{})}else if(e.target.id==='msg'&&pf('enter')){e.preventDefault();sAct('s_send',{})}else if(e.target.id==='pq'){e.preventDefault();sAct('s_pfind',{})}else if(e.target.id==='gq'){e.preventDefault();sAct('s_gfind',{})}else if(e.target.id==='aq'){e.preventDefault();sAct('s_afind',{})}else if(e.target.id==='cq'){e.preventDefault();sAct('s_cfind',{})}};
-var CALL=null,INC=null,ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+var CALL=null,INC=null,ICE_DEF=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}],ICE={iceServers:ICE_DEF},ICET=0;
+async function loadIce(){if(Date.now()-ICET<300000)return;try{var r=await sb.from('app_config').select('value').eq('key','ice_servers').maybeSingle();if(r.data&&Array.isArray(r.data.value)&&r.data.value.length)ICE={iceServers:r.data.value};ICET=Date.now()}catch(e){}}
+function playRv(){var r=$('rv');if(!r)return;var p=r.play();if(p&&p.catch)p.catch(function(){r.muted=true;r.play().catch(function(){});setSt('Touche l’écran pour activer le son')})}
 var HB='<button class="ib" data-c="end" style="width:64px;height:64px;border-radius:50%;background:#D64545;border:0;color:#fff"><span style="display:block;transform:rotate(135deg)">'+bi('ph')+'</span></button>';
 var DEC=HB.replace('data-c="end"','data-c="dec"');
 var ACC='<button class="ib" data-c="acc" style="width:64px;height:64px;border-radius:50%;background:#2FA36B;border:0;color:#fff">'+bi('ph')+'</button>';
@@ -457,7 +459,7 @@ var MUTE='<button class="ib" data-c="mute" style="width:64px;height:64px;border-
 function ensureUI(){var e=$('callui');if(e)return e;e=document.createElement('div');e.id='callui';
 e.style.cssText='position:fixed;inset:0;z-index:20;background:#0F1626;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 40px) 16px calc(env(safe-area-inset-bottom,0px) + 32px)';
 e.innerHTML='<video id="rv" autoplay playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video><video id="lv" autoplay playsinline muted style="position:absolute;right:16px;top:calc(env(safe-area-inset-top,0px) + 16px);width:96px;border-radius:12px;display:none;z-index:1"></video><div style="position:relative;text-align:center"><div class="av" id="cav" style="width:84px;height:84px;margin:0 auto 12px;font-size:32px"></div><b id="cnm" style="font-size:22px"></b><div id="cst" style="margin-top:6px;opacity:.85"></div></div><div id="cbt" style="position:relative;display:flex;gap:28px"></div>';
-e.onclick=function(ev){var b=ev.target.closest('[data-c]');if(!b||!CALL)return;var a=b.dataset.c;
+e.onclick=function(ev){var rv0=$('rv');if(rv0&&rv0.muted&&rv0.srcObject){rv0.muted=false;rv0.play().catch(function(){})}var b=ev.target.closest('[data-c]');if(!b||!CALL)return;var a=b.dataset.c;
 if(a==='end')endCall(true,'ended');else if(a==='dec')endCall(true,'declined');else if(a==='acc')acceptCall();
 else if(a==='mute'&&CALL.stream){var t=CALL.stream.getAudioTracks()[0];if(t){t.enabled=!t.enabled;b.style.opacity=t.enabled?1:.5}}};
 document.body.appendChild(e);return e}
@@ -469,9 +471,11 @@ function media(k){return navigator.mediaDevices.getUserMedia({audio:true,video:k
 function sig(p){return sb.from('call_signals').insert({call_id:CALL.id,payload:p})}
 function mkPc(){var pc=new RTCPeerConnection(ICE);CALL.pc=pc;CALL.q=Promise.resolve();
 CALL.stream.getTracks().forEach(function(t){pc.addTrack(t,CALL.stream)});
-pc.ontrack=function(e){var r=$('rv');if(r)r.srcObject=e.streams[0]};
-pc.onicecandidate=function(e){if(e.candidate&&CALL)sig({t:'ice',c:e.candidate.toJSON()})};
-pc.onconnectionstatechange=function(){if(!CALL)return;if(pc.connectionState==='connected'){CALL.ok=true;setSt('En cours');btns(MUTE+HB)}else if(pc.connectionState==='failed'){setSt('Connexion impossible');endCall(true,'ended')}}}
+pc.ontrack=function(e){var r=$('rv');if(r){r.srcObject=e.streams[0];playRv()}};
+pc.onicecandidate=function(e){if(e.candidate&&CALL){var m=/ typ (\w+)/.exec(e.candidate.candidate||'');if(m){CALL.cn=CALL.cn||{};CALL.cn[m[1]]=(CALL.cn[m[1]]||0)+1}sig({t:'ice',c:e.candidate.toJSON()})}};
+pc.oniceconnectionstatechange=function(){if(!CALL||CALL.ok)return;setSt('Connexion… ('+pc.iceConnectionState+')')};
+CALL.tm=setTimeout(function(){if(CALL&&!CALL.ok){var c=CALL.cn||{};setSt('Liaison impossible entre les deux appareils (réseau bloqué). Essaie en Wi‑Fi sur les deux téléphones.'+(c.relay?'':' Aucun serveur relais disponible.'))}},20000);
+pc.onconnectionstatechange=function(){if(!CALL)return;if(pc.connectionState==='connected'){CALL.ok=true;clearTimeout(CALL.tm);setSt('En cours');btns(MUTE+HB)}else if(pc.connectionState==='failed'){setSt('Connexion impossible');endCall(true,'ended')}}}
 function onSig(r){if(!CALL||!CALL.pc||r.sender_id===user.id||CALL.seen[r.id])return;CALL.seen[r.id]=1;var p=r.payload;
 CALL.q=CALL.q.then(async function(){var pc=CALL&&CALL.pc;if(!pc)return;
 if(p.t==='offer'){await pc.setRemoteDescription(p.sdp);var a=await pc.createAnswer();await sig({t:'answer',sdp:{type:a.type,sdp:a.sdp}});await pc.setLocalDescription(a)}
@@ -480,7 +484,7 @@ else if(p.t==='ice'){if(!pc.remoteDescription)await new Promise(function(z){setT
 function watchCall(id){CALL.ch=sb.channel('c-'+id)
 .on('postgres_changes',{event:'INSERT',schema:'public',table:'call_signals',filter:'call_id=eq.'+id},function(p){onSig(p.new)})
 .on('postgres_changes',{event:'UPDATE',schema:'public',table:'calls',filter:'id=eq.'+id},function(p){var s=p.new.status;if(s==='accepted'&&CALL&&CALL.out&&!CALL.ok)setSt('Connexion…');if(['ended','declined','missed'].indexOf(s)>=0)endCall(false)}).subscribe()}
-async function startCall(kind){if(CALL||!S.cur)return;if(S.cur.kind==='group'){S.note='Les appels de groupe arrivent bientôt.';render();return}var peer=S.cur.p;if(!peer.id){S.note='Contact introuvable.';render();return}
+async function startCall(kind){if(CALL||!S.cur)return;await loadIce();if(CALL)return;if(S.cur.kind==='group'){S.note='Les appels de groupe arrivent bientôt.';render();return}var peer=S.cur.p;if(!peer.id){S.note='Contact introuvable.';render();return}
 var st;try{st=await media(kind)}catch(e){S.note='Micro ou caméra non autorisés.';render();return}
 var r=await sb.from('calls').insert({conversation_id:S.cur.id,callee_id:peer.id,kind:kind}).select().single();
 if(r.error){st.getTracks().forEach(function(t){t.stop()});S.note='Appel impossible.';render();return}
@@ -490,11 +494,11 @@ CALL.ti=setTimeout(function(){if(CALL&&CALL.out&&!CALL.ok)endCall(true,'missed')
 async function incoming(c){if(CALL){sb.from('calls').update({status:'declined',ended_at:new Date().toISOString()}).eq('id',c.id).then(function(){});return}
 var pr=await sb.from('profiles').select('pseudo').eq('id',c.caller_id).single();var nm=(pr.data&&pr.data.pseudo)||'Joueur';
 CALL={id:c.id,kind:c.kind,seen:{},out:false};showCall(nm,c.kind==='video'?'Appel vidéo entrant':'Appel vocal entrant');btns(DEC+ACC);watchCall(c.id);ringStart()}
-async function acceptCall(){ringStop();if(!CALL||CALL.pc)return;try{CALL.stream=await media(CALL.kind)}catch(e){endCall(true,'declined');return}
+async function acceptCall(){ringStop();if(!CALL||CALL.pc)return;await loadIce();if(!CALL)return;try{CALL.stream=await media(CALL.kind)}catch(e){endCall(true,'declined');return}
 setSt('Connexion…');btns(HB);attachLocal();mkPc();
 await sb.from('calls').update({status:'accepted'}).eq('id',CALL.id);
 var r=await sb.from('call_signals').select('*').eq('call_id',CALL.id).order('id');(r.data||[]).forEach(onSig)}
-function endCall(notify,status){ringStop();var c=CALL;if(!c)return;CALL=null;clearTimeout(c.ti);
+function endCall(notify,status){ringStop();var c=CALL;if(!c)return;CALL=null;clearTimeout(c.ti);clearTimeout(c.tm);
 if(notify)sb.from('calls').update({status:status||'ended',ended_at:new Date().toISOString()}).eq('id',c.id).then(function(){});
 if(c.ch)sb.removeChannel(c.ch);if(c.pc){c.pc.onconnectionstatechange=null;c.pc.close()}
 if(c.stream)c.stream.getTracks().forEach(function(t){t.stop()});var e=$('callui');if(e)e.remove()}
