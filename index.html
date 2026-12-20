@@ -458,7 +458,7 @@ var ACC='<button class="ib" data-c="acc" style="width:64px;height:64px;border-ra
 var MUTE='<button class="ib" data-c="mute" style="width:64px;height:64px;border-radius:50%;background:#ffffff22;border:0;color:#fff">'+IMIC+'</button>';
 function ensureUI(){var e=$('callui');if(e)return e;e=document.createElement('div');e.id='callui';
 e.style.cssText='position:fixed;inset:0;z-index:20;background:#0F1626;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 40px) 16px calc(env(safe-area-inset-bottom,0px) + 32px)';
-e.innerHTML='<video id="rv" autoplay playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video><video id="lv" autoplay playsinline muted style="position:absolute;right:16px;top:calc(env(safe-area-inset-top,0px) + 16px);width:96px;border-radius:12px;display:none;z-index:1"></video><div style="position:relative;text-align:center"><div class="av" id="cav" style="width:84px;height:84px;margin:0 auto 12px;font-size:32px"></div><b id="cnm" style="font-size:22px"></b><div id="cst" style="margin-top:6px;opacity:.85"></div></div><div id="cbt" style="position:relative;display:flex;gap:28px"></div>';
+e.innerHTML='<video id="rv" autoplay playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video><img id="rimg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none"><video id="lv" autoplay playsinline muted style="position:absolute;right:16px;top:calc(env(safe-area-inset-top,0px) + 16px);width:96px;border-radius:12px;display:none;z-index:1"></video><div style="position:relative;text-align:center"><div class="av" id="cav" style="width:84px;height:84px;margin:0 auto 12px;font-size:32px"></div><b id="cnm" style="font-size:22px"></b><div id="cst" style="margin-top:6px;opacity:.85"></div></div><div id="cbt" style="position:relative;display:flex;gap:28px"></div>';
 e.onclick=function(ev){var rv0=$('rv');if(rv0&&rv0.muted&&rv0.srcObject){rv0.muted=false;rv0.play().catch(function(){})}var b=ev.target.closest('[data-c]');if(!b||!CALL)return;var a=b.dataset.c;
 if(a==='end')endCall(true,'ended');else if(a==='dec')endCall(true,'declined');else if(a==='acc')acceptCall();
 else if(a==='mute'&&CALL.stream){var t=CALL.stream.getAudioTracks()[0];if(t){t.enabled=!t.enabled;b.style.opacity=t.enabled?1:.5}}};
@@ -474,9 +474,9 @@ CALL.stream.getTracks().forEach(function(t){pc.addTrack(t,CALL.stream)});
 pc.ontrack=function(e){var r=$('rv');if(r){r.srcObject=e.streams[0];playRv()}};
 pc.onicecandidate=function(e){if(e.candidate&&CALL){var m=/ typ (\w+)/.exec(e.candidate.candidate||'');if(m){CALL.cn=CALL.cn||{};CALL.cn[m[1]]=(CALL.cn[m[1]]||0)+1}sig({t:'ice',c:e.candidate.toJSON()})}};
 pc.oniceconnectionstatechange=function(){if(!CALL||CALL.ok)return;setSt('Connexion… ('+pc.iceConnectionState+')')};
-CALL.tm=setTimeout(function(){if(CALL&&!CALL.ok){var c=CALL.cn||{};setSt('Liaison impossible entre les deux appareils (réseau bloqué). Essaie en Wi‑Fi sur les deux téléphones.'+(c.relay?'':' Aucun serveur relais disponible.'))}},20000);
-pc.onconnectionstatechange=function(){if(!CALL)return;if(pc.connectionState==='connected'){CALL.ok=true;clearTimeout(CALL.tm);setSt('En cours');btns(MUTE+HB)}else if(pc.connectionState==='failed'){setSt('Connexion impossible');endCall(true,'ended')}}}
-function onSig(r){if(!CALL||!CALL.pc||r.sender_id===user.id||CALL.seen[r.id])return;CALL.seen[r.id]=1;var p=r.payload;
+CALL.tm=setTimeout(function(){if(CALL&&!CALL.ok)startRelay(true)},9000);
+pc.onconnectionstatechange=function(){if(!CALL)return;if(pc.connectionState==='connected'){CALL.ok=true;clearTimeout(CALL.tm);setSt('En cours');btns(MUTE+HB)}else if(pc.connectionState==='failed'){startRelay(true)}}}
+function onSig(r){if(!CALL||!CALL.pc||r.sender_id===user.id||CALL.seen[r.id])return;CALL.seen[r.id]=1;var p=r.payload;if(p&&p.t==='relay'){startRelay(false);return}
 CALL.q=CALL.q.then(async function(){var pc=CALL&&CALL.pc;if(!pc)return;
 if(p.t==='offer'){await pc.setRemoteDescription(p.sdp);var a=await pc.createAnswer();await sig({t:'answer',sdp:{type:a.type,sdp:a.sdp}});await pc.setLocalDescription(a)}
 else if(p.t==='answer'){await pc.setRemoteDescription(p.sdp)}
@@ -498,7 +498,7 @@ async function acceptCall(){ringStop();if(!CALL||CALL.pc)return;await loadIce();
 setSt('Connexion…');btns(HB);attachLocal();mkPc();
 await sb.from('calls').update({status:'accepted'}).eq('id',CALL.id);
 var r=await sb.from('call_signals').select('*').eq('call_id',CALL.id).order('id');(r.data||[]).forEach(onSig)}
-function endCall(notify,status){ringStop();var c=CALL;if(!c)return;CALL=null;clearTimeout(c.ti);clearTimeout(c.tm);
+function endCall(notify,status){ringStop();var c=CALL;if(!c)return;CALL=null;clearTimeout(c.ti);clearTimeout(c.tm);rlStop(c);
 if(notify)sb.from('calls').update({status:status||'ended',ended_at:new Date().toISOString()}).eq('id',c.id).then(function(){});
 if(c.ch)sb.removeChannel(c.ch);if(c.pc){c.pc.onconnectionstatechange=null;c.pc.close()}
 if(c.stream)c.stream.getTracks().forEach(function(t){t.stop()});var e=$('callui');if(e)e.remove()}
@@ -905,6 +905,25 @@ e.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inse
 e.innerHTML='<b>'+esc(nm)+' te défie !</b><div style="margin:4px 0 10px;color:var(--mut);font-size:14px">'+esc(GNM[g.game]||'')+'</div><div style="display:flex;gap:8px"><button class="btn" data-ok="1">Accepter</button><button class="btn" data-no="1" style="background:var(--bg);color:var(--ink);border:1px solid var(--line)">Refuser</button></div>';
 e.onclick=async function(ev){var ok=ev.target.closest('[data-ok]'),no=ev.target.closest('[data-no]');if(!ok&&!no)return;e.remove();var r=await sb.rpc('respond_challenge',{gid:g.id,accept:!!ok});if(ok&&r.data&&r.data.status==='playing'){setApp('games');tab='play';olBegin(r.data)}};
 document.body.appendChild(e);if(pf('sound'))beep(880,.15);setTimeout(function(){if(e.parentNode)e.remove()},60000)}
+function mu(x){x=Math.max(-1,Math.min(1,x));var s=x<0?128:0;x=Math.abs(x);return s|Math.min(127,Math.round(Math.log(1+255*x)/Math.log(256)*127))}
+function umu(b){var s=b&128?-1:1,y=(b&127)/127;return s*(Math.pow(256,y)-1)/255}
+function startRelay(local){var c=CALL;if(!c||c.rl||c.ok)return;var rl=c.rl={ac:null,nt:0,got:0,vb:0};c.ok=true;clearTimeout(c.tm);if(local)sig({t:'relay'});
+if(c.pc){try{c.pc.onconnectionstatechange=null;c.pc.oniceconnectionstatechange=null;c.pc.close()}catch(e){}}
+setSt('Mode secours : qualité réduite…');btns(MUTE+HB);
+try{var AC=window.AudioContext||window.webkitAudioContext;rl.ac=new AC();if(rl.ac.resume)rl.ac.resume()}catch(e){}
+rl.ch=sb.channel('rl-'+c.id,{config:{broadcast:{self:false}}}).on('broadcast',{event:'a'},function(m){rlPlay(m.payload)}).on('broadcast',{event:'v'},function(m){rlShow(m.payload)}).subscribe(function(st){if(st==='SUBSCRIBED'&&CALL===c)rlCapture(c)});
+rl.chk=setTimeout(function(){if(CALL===c&&!rl.got)setSt('Aucun signal reçu. Vérifie la connexion des deux téléphones.')},15000)}
+function rlCapture(c){var rl=c.rl,ac=rl&&rl.ac;if(!ac||rl.cap)return;rl.cap=1;
+try{var src=ac.createMediaStreamSource(c.stream),pr=ac.createScriptProcessor(2048,1,1),z=ac.createGain(),ratio=ac.sampleRate/8000,phase=0,sum=0,cnt=0,out=[];z.gain.value=0;src.connect(pr);pr.connect(z);z.connect(ac.destination);rl.pr=pr;rl.src=src;
+pr.onaudioprocess=function(e){var d=e.inputBuffer.getChannelData(0);for(var i=0;i<d.length;i++){sum+=d[i];cnt++;phase+=1;if(phase>=ratio){out.push(sum/cnt);sum=0;cnt=0;phase-=ratio}}
+while(out.length>=800){var ch=out.splice(0,800),s='';for(var k=0;k<800;k++)s+=String.fromCharCode(mu(ch[k]));rl.ch.send({type:'broadcast',event:'a',payload:{d:btoa(s)}})}}}catch(e){}
+if(c.kind==='video')rl.vi=setInterval(function(){if(rl.vb||CALL!==c)return;var v=$('lv');if(!v||!v.videoWidth)return;rl.cv=rl.cv||document.createElement('canvas');rl.cv.width=176;rl.cv.height=Math.round(176*v.videoHeight/v.videoWidth)||132;
+try{rl.cv.getContext('2d').drawImage(v,0,0,rl.cv.width,rl.cv.height);var d=rl.cv.toDataURL('image/jpeg',.45).split(',')[1];rl.vb=1;Promise.resolve(rl.ch.send({type:'broadcast',event:'v',payload:{d:d}})).then(function(){rl.vb=0},function(){rl.vb=0})}catch(e){rl.vb=0}},200)}
+function rlPlay(p){var rl=CALL&&CALL.rl,ac=rl&&rl.ac;if(!ac||!p||!p.d)return;var s=atob(p.d),n=s.length,buf=ac.createBuffer(1,n,8000),ch=buf.getChannelData(0);for(var i=0;i<n;i++)ch[i]=umu(s.charCodeAt(i));
+var src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);var now=ac.currentTime;if(!rl.nt||rl.nt<now+.05||rl.nt-now>.8)rl.nt=now+.12;src.start(rl.nt);rl.nt+=n/8000;rl.got++;if(rl.got===1)setSt('Mode secours (qualité réduite)')}
+function rlShow(p){var i=$('rimg');if(i&&p&&p.d){i.style.display='block';i.src='data:image/jpeg;base64,'+p.d;rlGot()}}
+function rlGot(){var rl=CALL&&CALL.rl;if(rl&&!rl.got){rl.got=1;setSt('Mode secours (qualité réduite)')}}
+function rlStop(c){var rl=c&&c.rl;if(!rl)return;clearTimeout(rl.chk);clearInterval(rl.vi);try{if(rl.pr){rl.pr.onaudioprocess=null;rl.pr.disconnect()}if(rl.src)rl.src.disconnect()}catch(e){}try{if(rl.ch)sb.removeChannel(rl.ch)}catch(e){}try{if(rl.ac)rl.ac.close()}catch(e){}c.rl=null}
 var views={
 home:function(){return '<h2>Salut '+esc(user.pseudo)+' 👋</h2><div class="c" style="margin-bottom:14px"><b>Prêt à jouer ?</b><span>Joue contre l’ordinateur et grimpe au classement. Les duels en ligne arrivent bientôt.</span></div>'+gcards()},
 play:function(){return '<h2>Jouer</h2>'+gcards()},
